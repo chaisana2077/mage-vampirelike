@@ -7,8 +7,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 
 public class Menu extends JFrame {
-
-
     public BufferedImage wp, buttonStart, buttonGetout, buttonSettings;
 
 
