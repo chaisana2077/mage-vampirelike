@@ -6,6 +6,7 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Random;
+import java.util.ArrayList;
 
 public class Main extends JFrame {
     public BufferedImage wp;
@@ -19,9 +20,13 @@ public class Main extends JFrame {
     int persW = Const.persW;
     int persH = Const.persH;
     int step = Const.step;
+    int kills = 0;
+    int persHp = 3;
+
+
 
     Rock rock;
-    Creature skelet;
+    ArrayList<Creature> skelets= new ArrayList<>();
     Projectile fireball;
 
     boolean up = false;
@@ -45,7 +50,6 @@ public class Main extends JFrame {
 
         fireball = new Projectile(Const.fireW, Const.fireH, Const.fire_step, fireballImg);
         rock = new Rock(Const.START_ROCK_X, Const.START_ROCK_Y, Const.rockW, Const.rockH, rockImg);
-        skelet = new Creature(Const.START_SKELET_X, Const.START_SKELET_Y, Const.skeletW, Const.skeletH, Const.skelet_step, skeletImg);
 
         JPanel panel = new JPanel() {
             @Override
@@ -54,7 +58,16 @@ public class Main extends JFrame {
                 g.drawImage(wp, 0, 0, 1920, 1080, this);
                 g.drawImage(persImg, persX, persY, persW, persH, this);
                 g.drawImage(rock.img, rock.x, rock.y, rock.w, rock.h, this);
-                g.drawImage(skelet.img, skelet.x, skelet.y, skelet.w, skelet.h, this);
+
+                for (int i = 0; i < skelets.size(); i++) {
+                    Creature s = skelets.get(i);
+                    g.drawImage(s.img, s.x, s.y, s.w, s.h, this);
+                    g.setColor(Color.RED);
+                    g.drawRect(s.x, s.y, s.w, s.h);
+
+                    g.setColor(Color.GREEN);
+                    g.fillRect(s.x, s.y - 10, (s.w * s.hp) / 2, 5);
+                }
 
                 if (fireball.active) {
                     g.drawImage(fireball.img, fireball.x, fireball.y, fireball.w, fireball.h, this);
@@ -63,7 +76,14 @@ public class Main extends JFrame {
                 g.setColor(Color.RED);
                 g.drawRect(persX, persY, persW, persH);
                 g.drawRect(rock.x, rock.y, rock.w, rock.h);
-                g.drawRect(skelet.x, skelet.y, skelet.w, skelet.h);
+
+                g.setColor(Color.MAGENTA);
+                g.setFont(new Font("Arial",  Font.BOLD, 30));
+                g.drawString("Kills: " + kills, 30, 50);
+
+                g.setColor(Color.GREEN);
+                g.fillRect(persX, persY - 10, (persW * persHp) / 3, 5);
+
             }
         };
         add(panel);
@@ -107,37 +127,87 @@ public class Main extends JFrame {
                     persY = newY1;
                 }
 
+                if (rand.nextInt(200) == 0) {
+                    int side = rand.nextInt(4);
+                    int spawnX = 0;
+                    int spawnY = 0;
+
+                    if (side == 0) {
+                        spawnX = rand.nextInt(1920);
+                        spawnY = -100;
+                    } else if (side == 1) {
+                        spawnX = rand.nextInt(1920);
+                        spawnY = 1150;
+                    } else if (side == 2) {
+                        spawnX = -100;
+                        spawnY = rand.nextInt(1080);
+                    } else if (side == 3) {
+                        spawnX = 2000;
+                        spawnY = rand.nextInt(1080);
+                    }
+
+                    skelets.add(new Creature(spawnX, spawnY, Const.skeletW, Const.skeletH, Const.skelet_step, skeletImg));
+                }
+
                 if (rock.CollisionCheck(fireball.x, fireball.y, fireball.w, fireball.h)) {
                     fireball.active = false;
                 }
-                skelet.chase(persX, persY, rock);
 
-                if (shot && !fireball.active) {
+
+
+                if (shot && !fireball.active && !skelets.isEmpty()) {
                     shot = false;
-                    fireball.shoot(persX, persY, skelet.x, skelet.y);
+
+                    Creature closest = skelets.get(0);
+                    double minDist = 100000000;
+
+                    for (int i = 0; i < skelets.size(); i++) {
+                        Creature s = skelets.get(i);
+                        int dx = s.x - persX;
+                        int dy = s.y - persY;
+                        double dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closest = s;
+                        }
+                    }
+
+                    fireball.shoot(persX, persY, closest.x, closest.y);
                 }
+
 
                 if (fireball.active) {
-                    fireball.move(rand);
+                    fireball.move(rand);}
 
-                    if (fireball.checkHit(skelet)) {
+                for (int i = 0; i < skelets.size(); i++) {
+                    Creature s = skelets.get(i);
+                    s.chase(persX, persY, rock);
+
+                    if (fireball.active && fireball.checkHit(s)) {
                         fireball.active = false;
-                        skelet.x = Const.START_SKELET_X;
-                        skelet.y = Const.START_SKELET_Y;
+                        s.hp--;
+
+                        if (s.hp <= 0) {
+                            skelets.remove(i);
+                            kills++;
+                        }
+                        break;
+                    }
+
+                    if (s.checkHit(persX, persY, persW, persH)) {
+                        persHp--;
+                        skelets.remove(i);
+
+                        if (persHp <= 0) {
+                            persX = Const.START_PERS_X;
+                            persY = Const.START_PERS_Y;
+                            skelets.clear();
+                            kills = 0;
+                            persHp = 3;
+                        }
+                        break;
                     }
                 }
-
-                if (skelet.checkHit(persX, persY, persW, persH)) {
-                    persX = Const.START_PERS_X;
-                    persY = Const.START_PERS_Y;
-
-                    rock.x = Const.START_ROCK_X;
-                    rock.y = Const.START_ROCK_Y;
-
-                    skelet.x = Const.START_SKELET_X;
-                    skelet.y = Const.START_SKELET_Y;
-                }
-
                 panel.repaint();
 
                 try {

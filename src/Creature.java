@@ -3,6 +3,8 @@ import java.awt.image.BufferedImage;
 public class Creature {
     public int x, y, w, h, step;
     public BufferedImage img;
+    public int hp = 2;
+
 
     public Creature(int x, int y, int w, int h, int step, BufferedImage img) {
         this.x = x;
@@ -11,6 +13,7 @@ public class Creature {
         this.h = h;
         this.step = step;
         this.img = img;
+
     }
 
     public void chase(int targetX, int targetY, Rock rock) {
